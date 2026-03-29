@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Verity Family History Map</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { margin:0; padding:0; font-family: sans-serif; }
+        #map { height: 100vh; width: 100vw; }
+        .history-popup h3 { margin: 0 0 5px; color: #b52c1e; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .history-popup p { margin: 4px 0; font-size: 13px; line-height: 1.4; }
+        .note { font-style: italic; color: #666; margin-top: 8px !important; border-top: 1px dashed #ccc; padding-top: 5px; }
+        .map-link { display: block; margin-top: 10px; color: #b52c1e; font-weight: bold; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+
+    <script>
+        const map = L.map('map').setView([40, -20], 3); 
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+        const historyIcon = L.icon({
+            iconUrl: 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 110 130" width="30" height="36">
+                    <path d="M50,0 C22.4,0 0,22.4 0,50 C0,77.6 22.4,100 50,120 C77.6,100 100,77.6 100,50 C100,22.4 77.6,0 50,0 Z" stroke="#b52c1e" stroke-width="8" fill="#000000"/>
+                    <path d="M50,75 L50,55" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="50" cy="45" r="15" fill="#ffffff"/>
+                    <circle cx="40" cy="52" r="10" fill="#ffffff"/>
+                    <circle cx="60" cy="52" r="10" fill="#ffffff"/>
+                </svg>
+            `),
+            iconSize: [32, 38], iconAnchor: [16, 38], popupAnchor: [0, -38]
+        });
+
+        // REPLACE WITH YOUR HISTORY SHEET CSV URL
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSX3shIsRiKdWEpcXDaDeHPVFT06rTj32tSRDwVyziYA7imrrHva8BExjcKgoLky6zjtmrAhrKN7BtN/pub?output=csv';
+
+        Papa.parse(csvUrl, {
+            download: true,
+            header: true,
+            complete: function(results) {
+                results.data.forEach(row => {
+                    if (row.Latitude && row.Longitude) {
+                        let popupBody = `
+                            <div class="history-popup">
+                                <h3>${row.Name}</h3>
+                                <p><b>Location:</b> ${row['Location Name']}, ${row.Country}</p>
+                                <p><b>Person:</b> ${row['Person connected']}</p>
+                                <p><b>Year(s):</b> ${row['Year(s)']}</p>
+                        `;
+
+                        if(row.Note) {
+                            popupBody += `<p class="note">${row.Note}</p>`;
+                        }
+                        
+                        if(row['Google Map link']) {
+                            popupBody += `<a href="${row['Google Map link']}" target="_blank" class="map-link">View Location Details →</a>`;
+                        }
+                        
+                        popupBody += `</div>`;
+
+                        L.marker([row.Latitude, row.Longitude], {icon: historyIcon})
+                         .bindPopup(popupBody)
+                         .addTo(map);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
